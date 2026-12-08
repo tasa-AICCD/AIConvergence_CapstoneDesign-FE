@@ -1,0 +1,20 @@
+.site-header {
+  background: #fff;
+  border-bottom: 1px solid #d4deec;
+}
+
+.site-name { font-weight: 750; text-decoration: none; }
+.site-nav { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .875rem; }
+.site-nav a { text-decoration: none; }
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  padding: 8px 12px;
+  background: #fff;
+  color: #254e84;
+}
+
+.skip-link:not(:focus) { clip-path: inset(50%); }
