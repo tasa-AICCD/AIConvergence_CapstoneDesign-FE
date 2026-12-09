@@ -81,15 +81,15 @@
 
 .results-panel { margin-top: 16px; }
 .results-status { margin: 0 0 14px; color: #52627b; }
-.result-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.result-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
 .result-grid div { padding: 12px; border-radius: 8px; background: #f1f6fd; }
 .result-grid dt { color: #254e84; font-weight: 700; }
 .result-grid dd { margin: 4px 0 0; color: #52627b; font-size: .9rem; overflow-wrap: anywhere; }
 
 @media (max-width: 680px) {
+  .result-grid { grid-template-columns: minmax(0, 1fr); }
   .analysis-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .photo-preview { min-height: clamp(140px, 27vh, 240px); }
-  .result-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .analysis-form button:disabled { opacity: .65; cursor: wait; }

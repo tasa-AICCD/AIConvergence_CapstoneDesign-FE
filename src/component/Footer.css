@@ -1,5 +1,6 @@
 .site-footer {
   color: #52627b;
+  padding-block-end: 24px;
   border-top: 1px solid #d4deec;
   font-size: .875rem;
 }

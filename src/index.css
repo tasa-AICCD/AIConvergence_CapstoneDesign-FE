@@ -1,7 +1,8 @@
 :root {
   font-family: system-ui, 'Malgun Gothic', sans-serif;
   color: #1b263b;
-  background: #f4f7fb;
+  --page-background: #f4f7fb;
+  background: var(--page-background);
   line-height: 1.5;
   font-synthesis: none;
 }

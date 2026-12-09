@@ -134,13 +134,13 @@ function MainPage() {
             </div>
 
             <div className="field">
-              <label htmlFor="road-name">도로명 (선택)</label>
+              <label htmlFor="road-name">도로명·촬영 위치 입력 (선택)</label>
               <input
                 id="road-name"
                 name="roadName"
                 maxLength={MAX_LOCATION_LENGTH}
                 disabled={isAnalyzing}
-                placeholder="예: 테헤란로"
+                placeholder="도로명 또는 촬영 위치 입력"
                 value={roadName}
                 onChange={(event) => setRoadName(event.target.value)}
               />
@@ -164,7 +164,9 @@ function MainPage() {
       </div>
 
       <section className="panel results-panel" id="analysis-results" aria-labelledby="results-title">
-        <h2 id="results-title" ref={resultsRef} tabIndex={-1}>분석 결과</h2>
+        <h2 id="results-title" ref={resultsRef} tabIndex={-1}>
+          분석 결과
+        </h2>
         <p className="results-status" role="status">
           {analysis ? analysis.result.summary || '분석이 완료되었습니다.' : '분석 결과가 여기에 표시됩니다.'}
         </p>
