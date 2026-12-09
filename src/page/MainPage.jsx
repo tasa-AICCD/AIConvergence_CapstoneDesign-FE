@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { analyzeRoadPhoto } from '../api/roadAnalysis.js'
 import './MainPage.css'
 
 const resultSections = [
@@ -36,14 +37,20 @@ function MainPage() {
     setPhoto({ file, url: URL.createObjectURL(file) })
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     if (!photo) {
       setInputError('분석할 도로 사진을 선택해 주세요.')
       return
     }
 
-    setRequest({ roadName: roadName.trim() })
+    const formData = new FormData()
+    formData.set('photo', photo.file)
+    formData.set('roadName', roadName.trim())
+
+    const response = await analyzeRoadPhoto(formData)
+    console.info('성공적으로 전송됨 (모의 전송)')
+    setRequest(response)
     resultsRef.current?.focus()
   }
 
@@ -87,7 +94,7 @@ function MainPage() {
               />
             </div>
 
-            <button type="submit">사진 분석하기</button>
+            <button type="submit">분석하기</button>
           </form>
         </section>
 
