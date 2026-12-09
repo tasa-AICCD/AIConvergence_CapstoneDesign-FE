@@ -1,7 +1,12 @@
-import { defineConfig } from 'vite'
+import process from 'node:process'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// https://vite.dev/config/
-export default defineConfig({
-  plugins: [react()],
+export default defineConfig(({ mode }) => {
+  const { AI_API_UPSTREAM } = loadEnv(mode, process.cwd(), 'AI_')
+  const proxy = {
+    '/api': { target: AI_API_UPSTREAM || 'http://127.0.0.1:8770', changeOrigin: true },
+  }
+
+  return { plugins: [react()], server: { proxy }, preview: { proxy } }
 })

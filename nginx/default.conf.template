@@ -1,0 +1,14 @@
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+
+    location /api/ {
+        client_max_body_size 10m;
+        proxy_read_timeout 180s;
+        proxy_pass ${AI_API_UPSTREAM};
+    }
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}
