@@ -5,8 +5,6 @@
 }
 
 .site-name { font-weight: 750; text-decoration: none; }
-.site-nav { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .875rem; }
-.site-nav a { text-decoration: none; }
 
 .skip-link {
   position: fixed;

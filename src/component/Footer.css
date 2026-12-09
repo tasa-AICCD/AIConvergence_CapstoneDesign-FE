@@ -4,3 +4,5 @@
   border-top: 1px solid #d4deec;
   font-size: .875rem;
 }
+
+.site-footer .site-bar { justify-content: flex-end; }
