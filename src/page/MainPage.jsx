@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { analyzeRoadPhoto } from '../api/roadAnalysis.js'
+import {
+  analyzeRoadPhoto,
+  MAX_LOCATION_LENGTH,
+  MAX_PHOTO_BYTES,
+  MAX_PHOTO_PIXELS,
+} from '../api/roadAnalysis.js'
+import DetectionPreview from '../component/DetectionPreview.jsx'
 import './MainPage.css'
 
 const resultSections = [
@@ -13,7 +19,9 @@ function MainPage() {
   const [photo, setPhoto] = useState(null)
   const [roadName, setRoadName] = useState('')
   const [inputError, setInputError] = useState('')
-  const [request, setRequest] = useState(null)
+  const [analysis, setAnalysis] = useState(null)
+  const [analysisError, setAnalysisError] = useState('')
+  const [isAnalyzing, setIsAnalyzing] = useState(false)
   const resultsRef = useRef(null)
 
   useEffect(() => {
@@ -25,10 +33,18 @@ function MainPage() {
     const file = event.target.files?.[0]
     if (!file) return
 
-    setRequest(null)
+    setAnalysis(null)
+    setAnalysisError('')
     if (!['image/jpeg', 'image/png'].includes(file.type)) {
       setPhoto(null)
       setInputError('JPG 또는 PNG 사진을 선택해 주세요.')
+      event.target.value = ''
+      return
+    }
+
+    if (file.size > MAX_PHOTO_BYTES) {
+      setPhoto(null)
+      setInputError('10MB 이하의 사진을 선택해 주세요.')
       event.target.value = ''
       return
     }
@@ -44,15 +60,48 @@ function MainPage() {
       return
     }
 
-    const formData = new FormData()
-    formData.set('photo', photo.file)
-    formData.set('roadName', roadName.trim())
+    if (isAnalyzing) return
 
-    const response = await analyzeRoadPhoto(formData)
-    console.info('성공적으로 전송됨 (모의 전송)')
-    setRequest(response)
-    resultsRef.current?.focus()
+    const location = roadName.trim()
+    setAnalysis(null)
+    setAnalysisError('')
+    setIsAnalyzing(true)
+
+    try {
+      const image = await createImageBitmap(photo.file).catch(() => {
+        throw new Error('사진 파일을 열 수 없습니다.')
+      })
+      const pixels = image.width * image.height
+      image.close()
+
+      if (pixels > MAX_PHOTO_PIXELS) {
+        throw new Error('2,400만 화소 이하의 사진을 선택해 주세요.')
+      }
+
+      const result = await analyzeRoadPhoto(photo.file, location)
+      console.info('성공적으로 전송됨')
+      setAnalysis({ result, location })
+      resultsRef.current?.focus()
+    } catch (error) {
+      setAnalysisError(error.message)
+    } finally {
+      setIsAnalyzing(false)
+    }
   }
+
+  const resultDetails = analysis && [
+    analysis.result.detections.length ? `결함 ${analysis.result.detections.length}건 탐지` : '탐지된 결함 없음',
+    analysis.result.detections.length
+      ? <ul>{analysis.result.detections.map(({ label, score }, index) => (
+        <li key={index}>{index + 1}. {label} · {(score * 100).toFixed(1)}%</li>
+      ))}</ul>
+      : '표시할 모델 점수 없음',
+    analysis.location || '입력한 도로명 없음',
+    <ul>
+      <li>운전자 안내 {analysis.result.driver_guidance || '없음'}</li>
+      <li>현장 점검 안내 {analysis.result.inspection_guidance || '없음'}</li>
+    </ul>,
+  ]
 
   return (
     <main className="dashboard page-container" id="main-content">
@@ -70,6 +119,7 @@ function MainPage() {
                 id="road-photo"
                 className="upload-input"
                 type="file"
+                disabled={isAnalyzing}
                 accept="image/jpeg,image/png"
                 aria-describedby={inputError ? 'photo-format photo-error' : 'photo-format'}
                 aria-invalid={Boolean(inputError)}
@@ -84,40 +134,47 @@ function MainPage() {
             </div>
 
             <div className="field">
-              <label htmlFor="road-name">도로명 (선택)</label>
+              <label htmlFor="road-name">도로명·촬영 위치 입력 (선택)</label>
               <input
                 id="road-name"
                 name="roadName"
-                placeholder="예: 테헤란로"
+                maxLength={MAX_LOCATION_LENGTH}
+                disabled={isAnalyzing}
+                placeholder="도로명 또는 촬영 위치 입력"
                 value={roadName}
                 onChange={(event) => setRoadName(event.target.value)}
               />
             </div>
 
-            <button type="submit">분석하기</button>
+            <button type="submit" disabled={isAnalyzing}>
+              {isAnalyzing ? '분석 중…' : '분석하기'}
+            </button>
+            {analysisError && <p className="input-error" role="alert">{analysisError}</p>}
           </form>
         </section>
 
         <section className="panel preview-panel" aria-labelledby="preview-title">
           <h2 id="preview-title">업로드한 사진 · 탐지 위치</h2>
           <div className="photo-preview">
-            {photo
-              ? <img src={photo.url} alt="업로드한 도로 사진" />
-              : <p>사진을 업로드하면 여기에 표시됩니다.</p>}
+            {analysis && <DetectionPreview result={analysis.result} />}
+            {!analysis && photo && <img className="uploaded-photo" src={photo.url} alt="업로드한 도로 사진" />}
+            {!photo && <p>사진을 업로드하면 여기에 표시됩니다.</p>}
           </div>
         </section>
       </div>
 
       <section className="panel results-panel" id="analysis-results" aria-labelledby="results-title">
-        <h2 id="results-title" ref={resultsRef} tabIndex={-1}>분석 결과</h2>
+        <h2 id="results-title" ref={resultsRef} tabIndex={-1}>
+          분석 결과
+        </h2>
         <p className="results-status" role="status">
-          {request ? '분석 서비스 연결 후 탐지 결과를 확인할 수 있습니다.' : '분석 결과가 여기에 표시됩니다.'}
+          {analysis ? analysis.result.summary || '분석이 완료되었습니다.' : '분석 결과가 여기에 표시됩니다.'}
         </p>
         <dl className="result-grid">
-          {resultSections.map(([title, description]) => (
+          {resultSections.map(([title, description], index) => (
             <div key={title}>
               <dt>{title}</dt>
-              <dd>{title === '위치 정보' && request?.roadName ? request.roadName : description}</dd>
+              <dd>{analysis ? resultDetails[index] : description}</dd>
             </div>
           ))}
         </dl>
